@@ -1,13 +1,69 @@
 # Roadmap
 
-## Next review
+## Done
 
-Try handoffs in small projects that use different line endings, executable
-files or renamed paths. Use those examples to improve the report where
-the cause of a mismatch is hard to see.
+- [x] **0.1.0 — Local checkpoints.** Capture a commit, branch and the index
+  and working-file fingerprints of explicitly selected paths. On resume,
+  repeat the path list and report drift. Notes and optional test results
+  are user claims. The test claim carries a digest of the selected snapshot.
+  [Prototype](https://github.com/Nullary0/ContextCheckpoint/commit/e3b1c5e806c2ecee62d22f453f276830a12732f4) ·
+  [Windows containment fix](https://github.com/Nullary0/ContextCheckpoint/commit/0d7b2dbcee1bc911386c9ee95ad65bd2b1a58987)
+- [x] **0.2.0 — Handoff between clones.** Linux generated a synthetic Git
+  bundle and checkpoint. Linux and Windows checked it in separate clones.
+  Each runner passed all 16 CLI tests and the portability fixture, which
+  checked matching state, worktree and index drift, a missing selected
+  file and a detached HEAD. Both CLI versions read each other's format 1
+  manifests in a local check. The fixture uses LF and a non-executable
+  file. The README explains why checkout bytes and modes can differ.
+  [Commit](https://github.com/Nullary0/ContextCheckpoint/commit/52f39697a0304e245d214a411c084ddde2616a0e) ·
+  [CI run](https://github.com/Nullary0/ContextCheckpoint/actions/runs/52058207226)
 
-## Later
+## In development
 
-Consider a machine-readable comparison for editors if users need it.
-Keep file selection explicit. Collecting conversations, storing credentials
-and executing handoff instructions are outside this project's scope.
+- [ ] **Validate the 0.2.0 checkpoint.** Review the current `dev` build
+  before starting another feature. macOS is queued. Check its logs for
+  the number of tests, any skips and all portability cases before marking
+  macOS verified. Reproduce an LF/CRLF checkout difference, an executable
+  bit difference where Git tracks it, and a rename with both names
+  selected. Record what the report says and where a user needs more help.
+
+## Planned
+
+Suggested order. Assign version numbers once the scope is agreed.
+
+1. [ ] **Make common mismatches easier to diagnose.** Use the validation
+   cases above to decide which messages need work. In a disposable clone,
+   a reader should be able to distinguish a changed index, changed
+   working file, missing path and branch change. Keep byte and mode
+   comparisons exact. Continue to read format 1 manifests.
+2. [ ] **Review a manifest before sharing it.** Start with a documented
+   human review of the existing JSON. Consider a safe export command
+   only if people repeatedly need help doing that review. A synthetic
+   example should show which fields leave the machine and how to spot
+   sensitive names or notes. Any export must preserve explicit scope,
+   bind test claims to the same selected snapshot and omit raw content.
+   A human must still decide what can be shared.
+3. [ ] **Evaluate structured output when a consumer exists.** Ask the
+   first editor or script integrator what fields it needs. If useful,
+   add an opt-in, documented JSON report. A consumer should parse a
+   match, a stale snapshot and an input error without scraping text.
+   Keep exit codes stable and label notes and test summaries as
+   unverified claims. Leave the current human-readable output as the default.
+4. [ ] **Evaluate an installed CLI once invocation is stable.** A clean
+   virtual environment should install from a local checkout, run both
+   commands and check an existing format 1 manifest. Keep the beginner
+   quick start usable with Python and Git alone. Consider distribution
+   only after testing installation and removal.
+
+## Deferred / out of scope
+
+- [ ] **Append-only history.** Revisit after a real handoff workflow
+  shows why separate named manifests are insufficient. Any proposal
+  needs a retention and deletion policy and a way to check old entries
+  without expanding file access. A local history by itself cannot prove
+  authorship or prevent tampering.
+- [ ] **Outside the project boundary.** Keep collection of transcripts,
+  private logs, secrets and tool approvals out of scope. The CLI must
+  never execute note text or treat a manifest as authorization. A test
+  claim's snapshot digest establishes which state it refers to. The
+  result still depends on the person who supplied it.
