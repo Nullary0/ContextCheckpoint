@@ -17,7 +17,8 @@ attacker swapping files while it runs.
 
 Capture creates one new JSON file outside the checkout. Use a private
 directory. On POSIX the requested file mode is 0600. On Windows check the
-directory ACL. Check reads that file and the paths you select. Both commands
+directory ACL. Check reads that file, the paths you select and a separate
+receipt only if you explicitly supply one. Both commands
 invoke fixed local Git queries and disable Git transports, optional locks,
 hooks and filesystem monitors. Neither calls a shell or runs project tests.
 
