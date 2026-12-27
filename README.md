@@ -1,1 +1,96 @@
 # ContextCheckpoint
+
+Before you stop work, write down a decision and the next step. When you
+return, check whether the commit, branch and files you picked still match.
+The CLI works offline with Git and Python. No account or agent is required.
+
+## Try it in a minute
+
+Use Python 3.11 or newer and a recent Git. On Windows, replace `python3`
+with `py -3` if needed. Run this in a local folder where you can create
+a new checkout and a private JSON file beside it.
+
+```sh
+git clone --branch dev https://github.com/Nullary0/ContextCheckpoint.git
+cd ContextCheckpoint
+python3 -I checkpoint.py capture ../resume.json --path README.md --decision "Keep the short example" --next "Review the exit codes"
+python3 -I checkpoint.py check ../resume.json --path README.md
+```
+
+Look for `MATCH`. Add a line to the cloned README in your editor, save it
+and run the last command again. You should see `STALE` and
+`README.md (worktree changed)`. Review the edit before following the note.
+
+The JSON stays outside the checkout. Choose a new filename for your next
+checkpoint. Capture refuses to overwrite an existing file.
+
+## Use it in your project
+
+Run from the root of a trusted local Git checkout with at least one commit.
+Point Python at your copy of `checkpoint.py`. For example, if the clone
+above sits beside your project and you just ran the parser tests yourself:
+
+```sh
+python3 -I ../ContextCheckpoint/checkpoint.py capture ../parser.json --path src/parser.py --path tests/test_parser.py --decision "Reject blank dates" --next "Check leap years" --tests "Parser suite passed with 12 tests"
+python3 -I ../ContextCheckpoint/checkpoint.py check ../parser.json --path src/parser.py --path tests/test_parser.py
+```
+
+Repeat each reviewed `--path` on check, in any order. The manifest cannot
+choose which project files to read. A colleague can check a copy of the JSON
+against another checkout if you both agree on the paths. Review it before
+sharing. It contains names, fingerprints and plain text.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Capture succeeded, or the selected state matches. |
+| 1 | The snapshot is stale. Review the listed changes. |
+| 2 | The comparison or capture failed. Check the scope, input file and Git state. |
+
+## What a match tells you
+
+* **Observed** means the CLI read HEAD, the branch (or detached state),
+  each selected Git index entry and the SHA-256 digest and executable bit
+  of each selected working file. It records missing files too. Staging an
+  edit can make a checkpoint stale even if the working bytes stay the same.
+* **Claimed** covers your decision, proposed next action and optional test
+  summary. Capture records UTC time from the local clock. The test summary
+  carries a digest of the recorded snapshot. A change to that snapshot
+  makes the claim stale. The CLI never runs tests or commands from notes.
+* **Unverified** includes who wrote the manifest, whether anyone ran the
+  tests and what changed outside the selected paths. Someone can rewrite
+  the JSON and recompute its digest. A checkpoint grants no permission.
+
+A match describes the current state. It cannot reveal intervening edits that
+were undone. A different branch or commit always counts as a change. The
+tool stores no remote address or repository identifier, so two clones can
+match. Line endings and executable bits can differ between machines.
+
+## Choose files carefully
+
+Select 1 to 64 public, non-sensitive files by exact case, relative to the
+repository root. Use forward slashes. You can include modified, staged,
+deleted or untracked paths. List old and new names for a rename. The first
+version accepts common lowercase source extensions and `.md` or `.txt`.
+See [EXTENSIONS in checkpoint.py](checkpoint.py) for the full list.
+
+Directories, globs, hidden paths, links, conflicts, ignored untracked files
+and some sensitive names are rejected. The checks are conservative and
+can reject harmless names. Use a full checkout and pause editors or builds
+that might change files during a scan.
+
+Choose a local directory with private permissions. Never enter credentials,
+logs, transcripts, approvals or personal information. Arguments can appear
+in shell history. Name and text checks cannot identify every secret.
+See [security limits](SECURITY.md) before sharing.
+
+## Background
+
+These [Claude Code](https://github.com/anthropics/claude-code/issues/11455)
+and [Codex](https://github.com/openai/codex/issues/29356) reports describe
+losing decisions and next steps across sessions. [Babel Context Integrity](https://github.com/boxofrecycling/babel-context-integrity)
+checks a structured handoff contract. [AAHP](https://blog.elvatis.com/ai-agents-drift-gates-fix-it/)
+covers project handoff conventions and checks. ContextCheckpoint asks a
+narrower question you can answer from a local checkout. Do the selected
+files still match the state behind this note?
+
+[Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) · [MIT](LICENSE)

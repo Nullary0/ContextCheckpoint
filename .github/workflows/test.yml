@@ -1,0 +1,34 @@
+name: CLI tests
+on:
+  push:
+    branches: [dev, beta, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - run: git --version
+      - run: python -I checkpoint.py --version
+      - name: Run real Git fixtures
+        shell: python -I {0}
+        run: |
+          import unittest
+          suite = unittest.defaultTestLoader.discover("tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.testsRun <= len(result.skipped) or not result.wasSuccessful():
+              raise SystemExit(1)
