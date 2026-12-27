@@ -5,6 +5,11 @@
 - [x] **0.7.0 — Create receipts from the CLI.** The `receipt` command
   repeats the reviewed path scope and writes a separate format 1 claim
   only when the saved and current selected state match.
+  On Linux all 22 CLI tests passed. Windows passed 21 and skipped the
+  executable-bit test because the filesystem did not expose the change.
+  The two-clone portability and installed CLI checks passed on both.
+  The macOS job was queued at review time and remains unverified.
+  [0.7.0 CI run](https://github.com/Nullary0/ContextCheckpoint/actions/runs/52073585587)
 
 - [x] **0.6.0 — Explain working-file changes.** The text report separates
   content changes from executable-bit changes when both fingerprints exist.
@@ -17,7 +22,7 @@
 - [x] **0.4.0 — Optional installed command.** The source can build a local
   wheel and install `contextcheckpoint` in a clean virtual environment.
   The installation fixture checks capture, comparison, format 1 compatibility,
-  worktree drift and removal. Cross-platform verification follows CI.
+  worktree drift and removal. The fixture passed on Linux and Windows.
 
 - [x] **0.3.0 — Structured comparison.** `check --json` reports match, stale
   or invalid. It lists selected fields that changed and identifies test
@@ -40,21 +45,20 @@
   [Commit](https://github.com/Nullary0/ContextCheckpoint/commit/52f39697a0304e245d214a411c084ddde2616a0e) ·
   [CI run](https://github.com/Nullary0/ContextCheckpoint/actions/runs/52058207226)
 
-## In development
+## Release readiness
 
-- [ ] **Validate the 0.2.0 checkpoint.** Review the current `dev` build
-  before starting another feature. macOS is queued. Check its logs for
-  the number of tests, any skips and all portability cases before marking
-  macOS verified. Reproduce an LF/CRLF checkout difference, an executable
-  bit difference where Git tracks it, and a rename with both names
-  selected. Record what the report says and where a user needs more help.
+- [x] **Validate the 0.7.0 preview on Linux and Windows.** See the CI evidence above.
+- [ ] **Verify macOS separately.** Check the job logs for test counts, skips,
+  portability and the installed CLI before claiming support.
+
+The preview is ready for review. The maintainer will decide when to publish.
 
 ## Planned
 
 Suggested order. Assign version numbers once the scope is agreed.
 
-1. [ ] **Make common mismatches easier to diagnose.** Use the validation
-   cases above to decide which messages need work. In a disposable clone,
+1. [ ] **Make common mismatches easier to diagnose.** Use LF/CRLF and rename cases from the research backlog to decide
+   whether any messages need work. In a disposable clone,
    a reader should be able to distinguish a changed index, changed
    working file, missing path and branch change. Keep byte and mode
    comparisons exact. Continue to read format 1 manifests.
@@ -85,7 +89,7 @@ Treat these as questions, not commitments. Capture synthetic repros and primary 
 - [ ] **Existing handoff tools.** Compare Graphify, handoff-pro, AAHP and Babel Context Integrity on synthetic tasks where a prior decision was rejected or evidence became stale. Identify a narrower useful verification gap; avoid building another session-memory layer.
 - [ ] **Test receipt follow-up.** Evaluate whether any real consumer needs suite or version metadata beyond the current short claim. Test changed HEAD/index/worktree and tampered receipts. Require clear unverified claims; never execute arbitrary notes or represent a checksum as proof that tests ran.
 - [ ] **Human-reviewed portability/share.** Prototype a small allowlisted manifest or optional ZIP with hashes and stated omissions. Determine if a second user can verify against their authorized clone without leaking paths or secrets. Do not include source files, raw diffs, tokens or transcripts by default.
-- [ ] **Workflow ergonomics.** Test a realistic one-minute capture/check workflow, path selection and error recovery. Only add an installed command, optional templates or history if they remove friction for repeated legitimate use; do not add background hooks or sync by default.
+- [ ] **Workflow ergonomics.** Test a realistic one-minute capture/check workflow, path selection and error recovery. Review the installed command and consider optional templates or history only if they remove friction for repeated legitimate use; do not add background hooks or sync by default.
 
 ### Two-clone JSON validation
 
