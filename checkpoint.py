@@ -11,7 +11,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 MAX_MANIFEST = 64 * 1024
 EXTENSIONS = {
     ".c", ".cpp", ".cs", ".css", ".go", ".h", ".html", ".java", ".js", ".jsx",
@@ -254,7 +254,18 @@ def check(args, file):
     for item in changes:
         key, change = item["field"], item["change"]
         if "path" in item:
-            print(f"  {item['path']} ({key} {change})")
+            name = item["path"]
+            detail = ""
+            if key == "worktree" and change == "changed":
+                before = old["paths"][name][key]
+                after = now["paths"][name][key]
+                if before[0] == after[0]:
+                    detail = ": content"
+                elif before[1:] == after[1:]:
+                    detail = ": executable bit"
+                else:
+                    detail = ": content and executable bit"
+            print(f"  {name} ({key} {change}){detail}")
         else:
             print(f"  {key} {ascii(old[key])} -> {ascii(now[key])}")
     print("Claimed decision", ascii(notes["decision"]))

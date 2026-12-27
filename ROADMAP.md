@@ -2,6 +2,10 @@
 
 ## Done
 
+- [x] **0.6.0 — Explain working-file changes.** The text report separates
+  content changes from executable-bit changes when both fingerprints exist.
+  [Issue #1](https://github.com/Nullary0/ContextCheckpoint/issues/1)
+
 - [x] **0.5.0 — Caller-supplied test receipts.** An optional local receipt
   can identify the checkpoint behind a short test claim. The CLI also
   checks the live snapshot and labels the claim as unverified.

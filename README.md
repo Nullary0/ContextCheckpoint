@@ -19,7 +19,7 @@ python3 -I checkpoint.py check ../resume.json --path README.md
 
 Look for `MATCH`. Add a line to the cloned README in your editor, save it
 and run the last command again. You should see `STALE` and
-`README.md (worktree changed)`. Review the edit before following the note.
+`README.md (worktree changed): content`. Review the edit before following the note.
 
 The JSON stays outside the checkout. Choose a new filename for your next
 checkpoint. Capture refuses to overwrite an existing file.
@@ -84,6 +84,10 @@ sharing. It contains names, fingerprints and plain text.
 * **Unverified** includes who wrote the manifest, whether anyone ran the
   tests and what changed outside the selected paths. Someone can rewrite
   the JSON and recompute its digest. A checkpoint grants no permission.
+
+The text report says whether a working file changed in content, its user
+executable bit, or both. The JSON report keeps the existing worktree
+change record.
 
 A match describes the current state. It cannot reveal intervening edits that
 were undone. A different branch or commit always counts as a change. The

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (development)
+
+* Show whether an existing working file changed in content, executable
+  bit, or both in the text report.
+
 ## 0.5.0 (development)
 
 * Check an optional caller-supplied test receipt against the saved

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -79,7 +80,7 @@ class CheckpointTests(unittest.TestCase):
         self.capture("--tests", "fixture suite passed")
         self.file.write_bytes(b"print(2)\n")
         out = self.cli("check", code=1)
-        self.assertIn("main.py (worktree changed)", out)
+        self.assertIn("main.py (worktree changed): content\n", out)
         self.assertIn("stale snapshot", out)
         self.file.write_bytes(b"print(1)\n")
         self.assertIn("MATCH", self.cli("check"))
@@ -288,3 +289,18 @@ class CheckpointTests(unittest.TestCase):
                         " " * 4097):
             receipt.write_text(json.dumps(invalid))
             self.assertIn('"status": "invalid"', self.cli("check", *args, code=2))
+
+    def test_worktree_executable_bit_diagnostics(self):
+        self.capture()
+        mode = self.file.stat().st_mode
+        self.file.chmod(mode ^ stat.S_IXUSR)
+        if (self.file.stat().st_mode ^ mode) & stat.S_IXUSR == 0:
+            self.skipTest("filesystem does not expose an executable bit change")
+        self.assertIn("main.py (worktree changed): executable bit\n",
+                      self.cli("check", code=1))
+        report = json.loads(self.cli("check", "--json", code=1))
+        self.assertEqual(report["observed"]["changes"],
+                         [{"path": "main.py", "field": "worktree", "change": "changed"}])
+        self.file.write_bytes(b"print(2)\n")
+        self.assertIn("main.py (worktree changed): content and executable bit\n",
+                      self.cli("check", code=1))
