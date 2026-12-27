@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (development)
+
+* Check an optional caller-supplied test receipt against the saved
+  snapshot and report current checkout drift separately. Receipt claims
+  remain unverified.
+
 ## 0.4.0 (development)
 
 * Add an optional local installation and `contextcheckpoint` command.

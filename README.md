@@ -129,6 +129,40 @@ After the CLI parses the command, a failed check writes a JSON object with
 `status: invalid` to stdout and a diagnostic to stderr. Usage errors and
 help follow normal CLI behavior.
 
+## Check a separate test receipt
+
+Capture the checkpoint before running your tests. Once you have reviewed
+the result, create a separate JSON file beside the manifest. Use exactly
+three fields: `format` (integer 1), `snapshot` (the SHA-256 hex digest
+of the manifest's `observed` object encoded as UTF-8 JSON with
+`sort_keys=True, separators=(",", ":")` and default ASCII escaping), and
+`summary` (a short, public test claim). For example, a caller can create
+the receipt with Python:
+
+```python
+import hashlib
+import json
+from pathlib import Path
+
+observed = json.loads(Path("../resume.json").read_text(encoding="utf-8"))["observed"]
+canonical = json.dumps(observed, sort_keys=True, separators=(",", ":"))
+receipt = {"format": 1, "snapshot": hashlib.sha256(canonical.encode()).hexdigest(),
+           "summary": "Parser checks passed"}
+with Path("../receipt.json").open("x", encoding="utf-8") as file:
+    json.dump(receipt, file)
+```
+
+```sh
+python3 -I checkpoint.py check ../resume.json --path README.md --test-receipt ../receipt.json --json
+```
+
+The receipt is limited to 4 KiB. Keep notes, commands, logs and credentials
+out of it. A receipt for a different checkpoint produces `invalid` (exit 2).
+A matching receipt adds `test_receipt.checkpoint_binding: match`, even
+when the current checkout is stale (exit 1). The report leaves out the
+receipt digest and summary. Anyone with write access can change an unsigned
+summary. Review the claim and rerun the tests yourself when you need proof.
+
 ## Choose files carefully
 
 Select 1 to 64 public, non-sensitive files by exact case, relative to the

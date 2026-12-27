@@ -259,3 +259,32 @@ class CheckpointTests(unittest.TestCase):
         out = self.cli("check", "--json", code=2)
         report = next(line for line in out.splitlines() if line.startswith("{"))
         self.assertEqual(json.loads(report), {"format": 1, "status": "invalid"})
+
+    def test_separate_test_receipt(self):
+        self.capture()
+        snapshot = json.loads(self.manifest.read_text())["observed"]
+        digest = hashlib.sha256(
+            json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        receipt = self.root / "receipt.json"
+        args = ("--test-receipt", str(receipt), "--json")
+        expected = {"checkpoint_binding": "match", "verification": "unverified",
+                    "authoritative": False}
+        for summary in ("Suite passed", "touch marker"):
+            receipt.write_text(json.dumps({"format": 1, "snapshot": digest, "summary": summary}))
+            out = self.cli("check", *args)
+            self.assertNotIn(summary, out)
+            self.assertNotIn(digest, out)
+            self.assertEqual(json.loads(out)["test_receipt"], expected)
+        self.assertFalse((self.repo / "marker").exists())
+        self.assertNotIn("test_receipt", json.loads(self.cli("check", "--json")))
+        self.file.write_bytes(b"print(2)\n")
+        report = json.loads(self.cli("check", *args, code=1))
+        self.assertEqual(report["status"], "stale")
+        self.assertEqual(report["test_receipt"], expected)
+        for invalid in ({"format": 1, "snapshot": "0" * 64, "summary": "Wrong snapshot"},
+                        {"format": True, "snapshot": digest, "summary": "Wrong format"},
+                        {"format": 1, "snapshot": digest, "summary": "Extra", "command": "run"},
+                        " " * 4097):
+            receipt.write_text(json.dumps(invalid))
+            self.assertIn('"status": "invalid"', self.cli("check", *args, code=2))

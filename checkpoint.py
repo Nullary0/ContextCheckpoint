@@ -11,7 +11,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 MAX_MANIFEST = 64 * 1024
 EXTENSIONS = {
     ".c", ".cpp", ".cs", ".css", ".go", ".h", ".html", ".java", ".js", ".jsx",
@@ -171,12 +171,16 @@ def fields(obj, *keys):
     require(isinstance(obj, dict) and obj.keys() == set(keys))
 
 
-def read_record(file, names):
+def read_json(file, limit):
     regular(file)
     with file.open("rb") as stream:
-        data = stream.read(MAX_MANIFEST + 1)
-    require(len(data) <= MAX_MANIFEST)
-    record = json.loads(data.decode(), object_pairs_hook=unique)
+        data = stream.read(limit + 1)
+    require(len(data) <= limit)
+    return json.loads(data.decode(), object_pairs_hook=unique)
+
+
+def read_record(file, names):
+    record = read_json(file, MAX_MANIFEST)
     fields(record, "format", "utc", "observed", "claimed")
     require(type(record["format"]) is int and record["format"] == 1)
     datetime.strptime(record["utc"], "%Y-%m-%dT%H:%M:%SZ")
@@ -209,6 +213,14 @@ def json_report(status, **fields):
 def check(args, file):
     record = read_record(file, args.path)
     old, notes = record["observed"], record["claimed"]
+    receipt = None
+    if args.test_receipt is not None:
+        receipt = read_json(local_json(args.test_receipt), 4096)
+        fields(receipt, "format", "snapshot", "summary")
+        require(type(receipt["format"]) is int and receipt["format"] == 1)
+        public_text(receipt["summary"])
+        require(receipt["snapshot"] == snapshot_id(old),
+                "Test receipt does not match the recorded snapshot.")
     now = observe(args.path)
     changes = []
     for key in ("head", "branch"):
@@ -225,6 +237,8 @@ def check(args, file):
     if args.json:
         json_report(
             "stale" if changes else "match",
+            **({"test_receipt": {"checkpoint_binding": "match", "verification": "unverified",
+                                "authoritative": False}} if receipt else {}),
             observed={"selected_paths": sorted(args.path), "changes": changes},
             claimed={
                 "verification": "unverified",
@@ -248,8 +262,17 @@ def check(args, file):
     if notes["tests"]:
         print("Claimed tests", ascii(notes["tests"]["summary"]),
               "(stale snapshot)" if changes else "(matching snapshot)")
+    if receipt:
+        print("Test receipt matches the checkpoint snapshot. Test execution is unverified.")
     print("Unverified: tests, notes, authorship and unselected files. No authorization granted.")
     return int(bool(changes))
+
+
+def local_json(file):
+    require(not str(file).startswith(("//", "\\\\")) and file.suffix == ".json"
+            and not file.parent.resolve(strict=True).is_relative_to(Path.cwd().resolve(strict=True)),
+            "Choose a local .json file outside the repository.")
+    return file
 
 
 def main():
@@ -266,14 +289,12 @@ def main():
             sub.add_argument("--tests", help="optional public test result summary")
         else:
             sub.add_argument("--json", action="store_true", help="print a JSON check report")
+            sub.add_argument("--test-receipt", type=Path, help="optional local JSON test receipt")
     args = parser.parse_args()
     try:
         validate_paths(args.path)
         require_worktree_root()
-        file = args.manifest
-        require(not str(file).startswith(("//", "\\\\")) and file.suffix == ".json"
-                and not file.parent.resolve(strict=True).is_relative_to(Path.cwd().resolve(strict=True)),
-                "Choose a local .json file outside the repository.")
+        file = local_json(args.manifest)
         return (capture if args.command == "capture" else check)(args, file)
     except Invalid as exc:
         print(exc, file=sys.stderr)
