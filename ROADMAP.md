@@ -75,6 +75,16 @@ Treat these as questions, not commitments. Capture synthetic repros and primary 
 - [ ] **Human-reviewed portability/share.** Prototype a small allowlisted manifest or optional ZIP with hashes and stated omissions. Determine if a second user can verify against their authorized clone without leaking paths or secrets. Do not include source files, raw diffs, tokens or transcripts by default.
 - [ ] **Workflow ergonomics.** Test a realistic one-minute capture/check workflow, path selection and error recovery. Only add an installed command, optional templates or history if they remove friction for repeated legitimate use; do not add background hooks or sync by default.
 
+### Research findings — 27 Dec 2026: caller-supplied test receipts
+
+**Decision: optional pre-run snapshot receipt is worth prototyping only for a real consumer.** Keep informal `--tests` as an explicitly unverified claim. A receipt can bind a caller-provided result summary to an independently captured pre-run snapshot ID. Require the exact selected path scope; check the receipt's ID against the checkpoint and compare the checkpoint against the current files separately. Do not silently rebind stale receipts; a digest alone cannot prove tests ran, authenticate a summary, or establish that a previous approval applies.
+
+Keep the receipt minimal (format version, snapshot ID, short reviewed summary). No raw logs, commands, credentials, environment dumps, source or transcripts. The selected index and worktree bytes and branch/commit identity are meaningful observations; unselected files, dependency/environment changes, and temporary edits reverted between snapshots are outside the comparison.
+
+Acceptance: matching receipt in a fresh clone retains the unverified label; HEAD/branch/index/worktree drift and missing file remain stale; malformed/wrong-ID/scope mismatch is rejected; tampered unsigned summary stays explicitly unverified; execution-like notes remain inert. Existing format 1 checkpoints continue to work.
+
+Sources: [Git object model](https://git-scm.com/docs/user-manual), [index entries](https://git-scm.com/docs/git-ls-files), [detached HEAD](https://git-scm.com/docs/git-symbolic-ref), [Babel Context Integrity](https://github.com/boxofrecycling/babel-context-integrity), [AAHP maintainer overview](https://blog.elvatis.com/ai-agents-drift-gates-fix-it/).
+
 ## Deferred / out of scope
 
 - [ ] **Append-only history.** Revisit after a real handoff workflow
