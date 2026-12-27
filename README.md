@@ -106,22 +106,35 @@ import json
 import subprocess
 import sys
 
-result = subprocess.run(
-    [sys.executable, "-I", "checkpoint.py", "check", "--json",
-     "../resume.json", "--path", "README.md"],
-    capture_output=True, text=True,
-)
+command = [
+    sys.executable, "-I", "checkpoint.py", "check", "--json",
+    "../resume.json", "--path", "README.md",
+]
+# After creating the separate receipt below, uncomment this line.
+# command.extend(["--test-receipt", "../receipt.json"])
+result = subprocess.run(command, capture_output=True, text=True)
 report = json.loads(result.stdout)
 expected = {0: "match", 1: "stale", 2: "invalid"}
 if report["format"] != 1 or report["status"] != expected.get(result.returncode):
     raise ValueError("Unexpected checkpoint report")
-print(report["status"])
+print("Checkout:", report["status"])
+if report["status"] in {"match", "stale"}:
+    for change in report["observed"]["changes"]:
+        print("Observed change:", change)
+    print("Embedded test claim:", report["claimed"]["verification"],
+          "(" + report["claimed"]["test_snapshot"] + " snapshot)")
+    if "test_receipt" in report:
+        receipt = report["test_receipt"]
+        print("Receipt binding:", receipt["checkpoint_binding"])
+        print("Receipt claim:", receipt["verification"])
 ```
 
 For a comparison, `observed.selected_paths` lists the scope and
 `observed.changes` lists changed fields. HEAD and branch entries have a
 `field` and `change`. File entries also have a `path` and report `added`,
-`removed` or `changed`. The report omits file contents, fingerprints,
+`removed` or `changed`. A rename appears as removal of the original
+selected path. The new name is outside the comparison unless it was also
+selected. The report omits file contents, fingerprints,
 branch values and notes. `claimed.test_snapshot` is `match`, `stale` or
 `absent`. A matching test claim remains unverified and grants no authority.
 

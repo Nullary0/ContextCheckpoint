@@ -79,6 +79,21 @@ Treat these as questions, not commitments. Capture synthetic repros and primary 
 - [ ] **Human-reviewed portability/share.** Prototype a small allowlisted manifest or optional ZIP with hashes and stated omissions. Determine if a second user can verify against their authorized clone without leaking paths or secrets. Do not include source files, raw diffs, tokens or transcripts by default.
 - [ ] **Workflow ergonomics.** Test a realistic one-minute capture/check workflow, path selection and error recovery. Only add an installed command, optional templates or history if they remove friction for repeated legitimate use; do not add background hooks or sync by default.
 
+### Two-clone JSON validation
+
+- [x] A synthetic Linux consumer read format 1 JSON from the CLI at
+  [7bf2829](https://github.com/Nullary0/ContextCheckpoint/commit/7bf282999c60e6b0dce0c31098aea93c1714b776).
+  A fresh clone matched. The report distinguished an index-only change,
+  changed working bytes and a detached HEAD. Both a rename away from the
+  selected name and a missing selected file appeared as worktree removal.
+  Editing an unsigned receipt summary left its claim unverified and
+  non-authoritative on both matching and stale checkouts. A wrong receipt
+  snapshot ID made the check invalid.
+- [ ] Try the README example with a real consumer before proposing extra
+  fields. The current report covers the distinctions exercised here.
+  This fixture did not measure handoff errors in an agent session or
+  establish whether users need additional test metadata.
+
 ### Research findings — 27 Dec 2026: caller-supplied test receipts
 
 **Decision: optional pre-run snapshot receipt is worth prototyping only for a real consumer.** Keep informal `--tests` as an explicitly unverified claim. A receipt can bind a caller-provided result summary to an independently captured pre-run snapshot ID. Require the exact selected path scope; check the receipt's ID against the checkpoint and compare the checkpoint against the current files separately. Do not silently rebind stale receipts; a digest alone cannot prove tests ran, authenticate a summary, or establish that a previous approval applies.
