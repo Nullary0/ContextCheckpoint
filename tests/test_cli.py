@@ -182,6 +182,12 @@ class CheckpointTests(unittest.TestCase):
             self.capture(code=2, paths=[name])
         self.assertFalse(self.manifest.exists())
 
+        alias = self.root / "alias"
+        alias.symlink_to(self.repo, target_is_directory=True)
+        self.manifest = alias / "new.json"
+        self.capture(code=2)
+        self.assertFalse((self.repo / "new.json").exists())
+
     def test_git_helpers_and_environment(self):
         self.git("config", "filter.probe.clean", "touch marker && cat")
         self.git("config", "core.fsmonitor", "touch marker")

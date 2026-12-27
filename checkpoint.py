@@ -245,7 +245,7 @@ def main():
         validate_paths(args.path)
         file = args.manifest
         require(not str(file).startswith(("//", "\\\\")) and file.suffix == ".json"
-                and not file.resolve().is_relative_to(Path.cwd()),
+                and not file.parent.resolve(strict=True).is_relative_to(Path.cwd().resolve(strict=True)),
                 "Choose a local .json file outside the repository.")
         return (capture if args.command == "capture" else check)(args, file)
     except Invalid as exc:
