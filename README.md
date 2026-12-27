@@ -11,7 +11,7 @@ with `py -3` if needed. Run this in a local folder where you can create
 a new checkout and a private JSON file beside it.
 
 ```sh
-git clone --branch dev https://github.com/Nullary0/ContextCheckpoint.git
+git clone https://github.com/Nullary0/ContextCheckpoint.git
 cd ContextCheckpoint
 python3 -I checkpoint.py capture ../resume.json --path README.md --decision "Keep the short example" --next "Review the exit codes"
 python3 -I checkpoint.py check ../resume.json --path README.md

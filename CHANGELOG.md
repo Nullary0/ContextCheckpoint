@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (development)
+## 0.7.0
 
 * Create a separate format 1 receipt with the `receipt` command when the
   selected state matches the saved checkpoint. The supplied summary
