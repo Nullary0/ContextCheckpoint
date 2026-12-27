@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (development)
+
+* Add an optional local installation and `contextcheckpoint` command.
+  No runtime dependencies. The direct script, format 1 manifests and
+  existing exit codes remain unchanged.
+
 ## 0.3.0 (development)
 
 * Add opt-in `check --json` reports for matches, stale checkpoints and

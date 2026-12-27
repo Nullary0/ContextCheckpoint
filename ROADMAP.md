@@ -2,6 +2,11 @@
 
 ## Done
 
+- [x] **0.4.0 — Optional installed command.** The source can build a local
+  wheel and install `contextcheckpoint` in a clean virtual environment.
+  The installation fixture checks capture, comparison, format 1 compatibility,
+  worktree drift and removal. Cross-platform verification follows CI.
+
 - [x] **0.3.0 — Structured comparison.** `check --json` reports match, stale
   or invalid. It lists selected fields that changed and identifies test
   claims as unverified. Manifest format 1 and the existing exit codes
@@ -54,11 +59,10 @@ Suggested order. Assign version numbers once the scope is agreed.
    match, a stale snapshot and an input error without scraping text.
    Keep exit codes stable and label notes and test summaries as
    unverified claims. Leave the current human-readable output as the default.
-4. [ ] **Evaluate an installed CLI once invocation is stable.** A clean
-   virtual environment should install from a local checkout, run both
-   commands and check an existing format 1 manifest. Keep the beginner
-   quick start usable with Python and Git alone. Consider distribution
-   only after testing installation and removal.
+4. [ ] **Evaluate distribution.** Consider distribution only after reviewing
+   the local-installation results and determining how users actually install
+   and update the CLI. Keep the direct Python quick start. No publication is
+   required to test the installed command.
 
 ## Research / validation backlog
 

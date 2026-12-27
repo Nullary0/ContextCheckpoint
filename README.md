@@ -24,6 +24,31 @@ and run the last command again. You should see `STALE` and
 The JSON stays outside the checkout. Choose a new filename for your next
 checkpoint. Capture refuses to overwrite an existing file.
 
+## Optional local installation
+
+From the trusted ContextCheckpoint checkout, create and activate a private
+virtual environment, then install from the local source:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+contextcheckpoint --version
+```
+
+On Windows use `py -3 -m venv .venv` and activate with
+`.venv\Scripts\Activate.ps1` in PowerShell. Use another location for the
+virtual environment if preferred. Building the package may fetch setuptools
+and wheel; the installed CLI needs no runtime packages and does not access the
+network. With build tools already available, a local wheel can be built with
+`python -m pip wheel --no-build-isolation --no-deps --no-index .` and installed
+without network access using `python -m pip install --no-index <wheel-file>`.
+
+Run `contextcheckpoint capture` or `contextcheckpoint check` from your own
+repository root, outside the tool checkout, with the same arguments below.
+Use `python -m pip uninstall contextcheckpoint` to remove it. Direct invocation
+with `python3 -I checkpoint.py` still works without installing anything.
+
 ## Use it in your project
 
 Run from the root of a trusted local Git checkout with at least one commit.

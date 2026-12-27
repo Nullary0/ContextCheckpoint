@@ -22,6 +22,17 @@ The first command saves a synthetic Git bundle and manifest. The second
 clones the bundle into a different temporary directory and checks the handoff.
 CI transfers the same Linux-generated fixture to each runner.
 
+To test the optional installed command, build a wheel and run the smoke test
+with its filename (replace the example version with the one just built):
+
+```sh
+python3 -I -m pip wheel --no-deps . --wheel-dir dist
+python3 -I tests/install_smoke.py dist/contextcheckpoint-0.4.0-py3-none-any.whl
+```
+
+The build may fetch build tooling, but the smoke test installs from the
+local wheel with dependencies and package indexes disabled.
+
 Check the number of tests run and any skips. Symlink tests require OS
 permission to create links. The tests invoke the CLI in temporary Git
 repositories. Keep fixtures synthetic and add a failing example for a bug

@@ -8,7 +8,9 @@ Omit real paths, manifests, credentials and logs.
 ## Trust boundary
 
 Use a trusted local Python installation, Git executable, filesystem and
-checkout. Run Python with `-I`. Do not use network shares, hostile Git
+checkout. Run the direct script with `-I`. For the installed command use a
+trusted private virtual environment without untrusted Python path overrides.
+Do not use network shares, hostile Git
 configuration, concurrent writers, partial clones or nested repositories.
 The program doesn't sandbox Git, lock the worktree or protect against an
 attacker swapping files while it runs.

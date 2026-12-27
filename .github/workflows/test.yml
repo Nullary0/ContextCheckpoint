@@ -53,6 +53,16 @@ jobs:
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           if result.testsRun <= len(result.skipped) or not result.wasSuccessful():
               raise SystemExit(1)
+      - name: Build local wheel
+        run: python -I -m pip wheel --no-deps . --wheel-dir dist
+      - name: Check installation in clean environment
+        shell: python -I {0}
+        run: |
+          from pathlib import Path
+          import subprocess
+          import sys
+          wheel, = Path("dist").glob("*.whl")
+          subprocess.run([sys.executable, "-I", "tests/install_smoke.py", wheel], check=True)
       - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: synthetic-checkpoint
