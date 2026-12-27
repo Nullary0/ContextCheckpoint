@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (development)
+
+* Add opt-in `check --json` reports for matches, stale checkpoints and
+  failed checks. Report changed fields and unverified claim status
+  without including note text or fingerprints.
+
 ## 0.2.0 (development)
 
 * Verify a checkpoint from a separate checkout of the same Git bundle.

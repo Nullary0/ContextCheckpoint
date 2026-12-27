@@ -2,6 +2,11 @@
 
 ## Done
 
+- [x] **0.3.0 — Structured comparison.** `check --json` reports match, stale
+  or invalid. It lists selected fields that changed and identifies test
+  claims as unverified. Manifest format 1 and the existing exit codes
+  still apply.
+
 - [x] **0.1.0 — Local checkpoints.** Capture a commit, branch and the index
   and working-file fingerprints of explicitly selected paths. On resume,
   repeat the path list and report drift. Notes and optional test results
@@ -43,9 +48,9 @@ Suggested order. Assign version numbers once the scope is agreed.
    sensitive names or notes. Any export must preserve explicit scope,
    bind test claims to the same selected snapshot and omit raw content.
    A human must still decide what can be shared.
-3. [ ] **Evaluate structured output when a consumer exists.** Ask the
+3. [ ] **Evaluate structured output with a real consumer.** Ask the
    first editor or script integrator what fields it needs. If useful,
-   add an opt-in, documented JSON report. A consumer should parse a
+   refine the existing opt-in JSON report. A consumer should parse a
    match, a stale snapshot and an input error without scraping text.
    Keep exit codes stable and label notes and test summaries as
    unverified claims. Leave the current human-readable output as the default.
@@ -60,7 +65,7 @@ Suggested order. Assign version numbers once the scope is agreed.
 Treat these as questions, not commitments. Capture synthetic repros and primary tool docs; make a short build/drop decision after testing.
 
 - [ ] **Portable identity across clones.** Compare checkout paths, detached HEAD, worktrees, LF/CRLF conversions, executable flags, staged/deleted/renamed files on Linux and Windows. Decide which differences have legitimate semantic meaning; do not normalize away real changes solely to avoid stale reports.
-- [ ] **Structured evidence consumers.** Test whether a deterministic JSON check report helps a fresh Codex/Claude/local-model session resume from a human-reviewed checkpoint. Define observed versus claimed/unknown fields and measure actual handoff errors. Add JSON only if there is a consumer; do not copy conversations or grant prior approvals.
+- [ ] **Structured evidence consumers.** Test whether a deterministic JSON check report helps a fresh Codex/Claude/local-model session resume from a human-reviewed checkpoint. Define observed versus claimed/unknown fields and measure actual handoff errors. Extend the JSON format only if a consumer needs it; do not copy conversations or grant prior approvals.
 - [ ] **Existing handoff tools.** Compare Graphify, handoff-pro, AAHP and Babel Context Integrity on synthetic tasks where a prior decision was rejected or evidence became stale. Identify a narrower useful verification gap; avoid building another session-memory layer.
 - [ ] **Minimal verified test evidence.** Evaluate binding an explicitly supplied test-result receipt to a snapshot fingerprint and command/version metadata. Test changed HEAD/index/worktree and tampered receipts. Require clear unverified claims; never execute arbitrary notes or represent a checksum as proof that tests ran.
 - [ ] **Human-reviewed portability/share.** Prototype a small allowlisted manifest or optional ZIP with hashes and stated omissions. Determine if a second user can verify against their authorized clone without leaking paths or secrets. Do not include source files, raw diffs, tokens or transcripts by default.

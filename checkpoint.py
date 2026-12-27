@@ -11,7 +11,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 MAX_MANIFEST = 64 * 1024
 EXTENSIONS = {
     ".c", ".cpp", ".cs", ".css", ".go", ".h", ".html", ".java", ".js", ".jsx",
@@ -202,6 +202,10 @@ def read_record(file, names):
     return record
 
 
+def json_report(status, **fields):
+    print(json.dumps({"format": 1, "status": status, **fields}, sort_keys=True))
+
+
 def check(args, file):
     record = read_record(file, args.path)
     old, notes = record["observed"], record["claimed"]
@@ -209,19 +213,36 @@ def check(args, file):
     changes = []
     for key in ("head", "branch"):
         if old[key] != now[key]:
-            changes.append(f"{key} {ascii(old[key])} -> {ascii(now[key])}")
-    for name, before in old["paths"].items():
+            changes.append({"field": key, "change": "changed"})
+    for name in sorted(old["paths"]):
+        before = old["paths"][name]
         after = now["paths"][name]
         for key in ("index", "worktree"):
             if before[key] != after[key]:
                 change = "added" if not before[key] else "removed" if not after[key] else "changed"
-                changes.append(f"{name} ({key} {change})")
+                changes.append({"path": name, "field": key, "change": change})
+
+    if args.json:
+        json_report(
+            "stale" if changes else "match",
+            observed={"selected_paths": sorted(args.path), "changes": changes},
+            claimed={
+                "verification": "unverified",
+                "test_snapshot": ("stale" if changes else "match") if notes["tests"] else "absent",
+                "authoritative": False,
+            },
+        )
+        return int(bool(changes))
 
     print("STALE" if changes else "MATCH", "against checkpoint", record["utc"])
     print("Observed HEAD", now["head"], "branch", ascii(now["branch"]) if now["branch"] else "(detached)")
     print("Observed paths", ", ".join(sorted(args.path)))
-    for line in changes:
-        print("  " + line)
+    for item in changes:
+        key, change = item["field"], item["change"]
+        if "path" in item:
+            print(f"  {item['path']} ({key} {change})")
+        else:
+            print(f"  {key} {ascii(old[key])} -> {ascii(now[key])}")
     print("Claimed decision", ascii(notes["decision"]))
     print("Claimed next action", ascii(notes["next"]))
     if notes["tests"]:
@@ -243,6 +264,8 @@ def main():
             sub.add_argument("--decision", required=True, help="short public decision")
             sub.add_argument("--next", required=True, help="proposed next action")
             sub.add_argument("--tests", help="optional public test result summary")
+        else:
+            sub.add_argument("--json", action="store_true", help="print a JSON check report")
     args = parser.parse_args()
     try:
         validate_paths(args.path)
@@ -258,6 +281,8 @@ def main():
         print("Checkpoint already exists. Choose a new filename.", file=sys.stderr)
     except (OSError, ValueError, TypeError, RecursionError, RuntimeError, subprocess.TimeoutExpired):
         print("Could not verify local files, Git or manifest. Check inputs.", file=sys.stderr)
+    if args.command == "check" and args.json:
+        json_report("invalid")
     return 2
 
 

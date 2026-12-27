@@ -127,7 +127,7 @@ class CheckpointTests(unittest.TestCase):
         (self.repo / ".gitignore").write_text("ignored.py\n")
         (self.repo / "ignored.py").touch()
         (self.repo / "directory.md").mkdir()
-        for name in ("credentials.py", ".env", ".git/config", "chat.md", "transcript.txt",
+        for name in ("credentials.py", ".env", ".git/config", ".GiT/example.py", "chat.md", "transcript.txt",
                      "approvals.txt", "secret.txt", "../main.py", "*.py", "directory.md",
                      "missing.py", "ignored.py", "C:/file.py", "a\\b.py", "/root.py"):
             with self.subTest(path=name):
@@ -226,3 +226,36 @@ class CheckpointTests(unittest.TestCase):
         record["observed"]["paths"]["../outside.py"] = {"index": None, "worktree": None}
         self.manifest.write_text(json.dumps(record))
         self.assertIn("Scope mismatch", self.cli("check", code=2))
+
+    def test_json_check_reports_changes_without_note_text(self):
+        self.capture("--tests", "synthetic suite passed")
+        match = self.cli("check", "--json")
+        self.assertEqual(match, self.cli("check", "--json"))
+        report = json.loads(match)
+        self.assertEqual(report["format"], 1)
+        self.assertEqual(report["status"], "match")
+        self.assertEqual(report["observed"], {"selected_paths": ["main.py"], "changes": []})
+        self.assertEqual(report["claimed"], {"verification": "unverified",
+                                             "authoritative": False, "test_snapshot": "match"})
+        for value in ("Keep parser", "Check errors", "synthetic suite passed", self.git("rev-parse", "HEAD")):
+            self.assertNotIn(value, match)
+
+        self.file.write_bytes(b"print(2)\n")
+        self.git("add", "main.py")
+        self.file.unlink()
+        self.git("switch", "--detach")
+        report = json.loads(self.cli("check", "--json", code=1))
+        self.assertEqual(report["status"], "stale")
+        self.assertEqual(report["observed"]["changes"], [
+            {"field": "branch", "change": "changed"},
+            {"path": "main.py", "field": "index", "change": "changed"},
+            {"path": "main.py", "field": "worktree", "change": "removed"},
+        ])
+        self.assertEqual(report["claimed"]["test_snapshot"], "stale")
+
+    def test_invalid_utf8_checkpoint(self):
+        self.manifest.write_bytes(b"\xff")
+        self.cli("check", code=2)
+        out = self.cli("check", "--json", code=2)
+        report = next(line for line in out.splitlines() if line.startswith("{"))
+        self.assertEqual(json.loads(report), {"format": 1, "status": "invalid"})

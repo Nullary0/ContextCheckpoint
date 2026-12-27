@@ -71,6 +71,39 @@ or uncommitted changes through your normal workflow. The manifest contains
 fingerprints, so it cannot carry those changes. Use consistent Git line
 ending settings or project attributes if the working bytes should match.
 
+## Read a check report from another tool
+
+Pass `--json` to `check` and keep supplying each reviewed path. This Python
+example stops if the report and exit code disagree.
+
+```python
+import json
+import subprocess
+import sys
+
+result = subprocess.run(
+    [sys.executable, "-I", "checkpoint.py", "check", "--json",
+     "../resume.json", "--path", "README.md"],
+    capture_output=True, text=True,
+)
+report = json.loads(result.stdout)
+expected = {0: "match", 1: "stale", 2: "invalid"}
+if report["format"] != 1 or report["status"] != expected.get(result.returncode):
+    raise ValueError("Unexpected checkpoint report")
+print(report["status"])
+```
+
+For a comparison, `observed.selected_paths` lists the scope and
+`observed.changes` lists changed fields. HEAD and branch entries have a
+`field` and `change`. File entries also have a `path` and report `added`,
+`removed` or `changed`. The report omits file contents, fingerprints,
+branch values and notes. `claimed.test_snapshot` is `match`, `stale` or
+`absent`. A matching test claim remains unverified and grants no authority.
+
+After the CLI parses the command, a failed check writes a JSON object with
+`status: invalid` to stdout and a diagnostic to stderr. Usage errors and
+help follow normal CLI behavior.
+
 ## Choose files carefully
 
 Select 1 to 64 public, non-sensitive files by exact case, relative to the
