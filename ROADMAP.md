@@ -55,6 +55,17 @@ Suggested order. Assign version numbers once the scope is agreed.
    quick start usable with Python and Git alone. Consider distribution
    only after testing installation and removal.
 
+## Research / validation backlog
+
+Treat these as questions, not commitments. Capture synthetic repros and primary tool docs; make a short build/drop decision after testing.
+
+- [ ] **Portable identity across clones.** Compare checkout paths, detached HEAD, worktrees, LF/CRLF conversions, executable flags, staged/deleted/renamed files on Linux and Windows. Decide which differences have legitimate semantic meaning; do not normalize away real changes solely to avoid stale reports.
+- [ ] **Structured evidence consumers.** Test whether a deterministic JSON check report helps a fresh Codex/Claude/local-model session resume from a human-reviewed checkpoint. Define observed versus claimed/unknown fields and measure actual handoff errors. Add JSON only if there is a consumer; do not copy conversations or grant prior approvals.
+- [ ] **Existing handoff tools.** Compare Graphify, handoff-pro, AAHP and Babel Context Integrity on synthetic tasks where a prior decision was rejected or evidence became stale. Identify a narrower useful verification gap; avoid building another session-memory layer.
+- [ ] **Minimal verified test evidence.** Evaluate binding an explicitly supplied test-result receipt to a snapshot fingerprint and command/version metadata. Test changed HEAD/index/worktree and tampered receipts. Require clear unverified claims; never execute arbitrary notes or represent a checksum as proof that tests ran.
+- [ ] **Human-reviewed portability/share.** Prototype a small allowlisted manifest or optional ZIP with hashes and stated omissions. Determine if a second user can verify against their authorized clone without leaking paths or secrets. Do not include source files, raw diffs, tokens or transcripts by default.
+- [ ] **Workflow ergonomics.** Test a realistic one-minute capture/check workflow, path selection and error recovery. Only add an installed command, optional templates or history if they remove friction for repeated legitimate use; do not add background hooks or sync by default.
+
 ## Deferred / out of scope
 
 - [ ] **Append-only history.** Revisit after a real handoff workflow
