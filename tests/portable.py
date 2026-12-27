@@ -67,8 +67,18 @@ def verify(artifact, scratch):
         print(", ".join(markers))
 
     check("MATCH", "matching snapshot", expected=0)
+    receipt = scratch / "receipt.json"
+    cli(repo, manifest, "receipt", "--output", receipt, "--summary", "Synthetic claim")
+    result = cli(repo, manifest, "check", "--test-receipt", receipt)
+    if "Test receipt matches the checkpoint snapshot. Test execution is unverified." not in result:
+        raise RuntimeError("Recipient could not check its receipt against the sender checkpoint.")
     selected.write_bytes(b"print(2)\n")
     check("main.py (worktree changed)", "stale snapshot")
+    refused = scratch / "stale.json"
+    cli(repo, manifest, "receipt", "--output", refused, "--summary", "Synthetic claim", expected=1)
+    if refused.exists():
+        raise RuntimeError("Recipient created a receipt for a stale checkpoint.")
+    print("Created a receipt in a matching clone and refused one after worktree drift.")
     git(repo, "add", PATH)
     selected.write_bytes(b"print(1)\n")
     check("main.py (index changed)", "stale snapshot")

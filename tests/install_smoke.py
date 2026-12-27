@@ -1,7 +1,6 @@
 """Exercise the installed command from a clean environment and remove it."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -41,12 +40,9 @@ def smoke(wheel, scratch):
     report = json.loads(run(repo, [command, "check", "--json", manifest, "--path", "main.py"]))
     if report["status"] != "match":
         raise RuntimeError("Installed CLI could not check a direct-script manifest.")
-    snapshot = json.loads(manifest.read_text())["observed"]
-    digest = hashlib.sha256(
-        json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
     receipt = scratch / "receipt.json"
-    receipt.write_text(json.dumps({"format": 1, "snapshot": digest, "summary": "Smoke test claim"}))
+    run(repo, [command, "receipt", manifest, "--path", "main.py", "--output", receipt,
+               "--summary", "Smoke test claim"])
     report = json.loads(run(repo, [command, "check", "--json", manifest, "--path", "main.py",
                                   "--test-receipt", receipt]))
     if report["test_receipt"]["verification"] != "unverified":

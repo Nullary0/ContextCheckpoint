@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (development)
+
+* Create a separate format 1 receipt with the `receipt` command when the
+  selected state matches the saved checkpoint. The supplied summary
+  remains an unverified claim.
+
 ## 0.6.0 (development)
 
 * Show whether an existing working file changed in content, executable

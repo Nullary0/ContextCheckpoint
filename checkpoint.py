@@ -11,8 +11,9 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 MAX_MANIFEST = 64 * 1024
+MAX_RECEIPT = 4096
 EXTENSIONS = {
     ".c", ".cpp", ".cs", ".css", ".go", ".h", ".html", ".java", ".js", ".jsx",
     ".md", ".py", ".rb", ".rs", ".sh", ".ts", ".tsx", ".txt",
@@ -152,13 +153,17 @@ def capture(args, file):
         "observed": observed,
         "claimed": {"decision": decision, "next": action, "tests": evidence},
     }
+    write_json(file, record, MAX_MANIFEST, "Checkpoint too large.")
+    print(f"Captured {len(args.path)} path(s). Tests and notes are unverified claims.")
+    return 0
+
+
+def write_json(file, record, limit, too_large):
     data = (json.dumps(record, indent=2) + "\n").encode()
-    require(len(data) <= MAX_MANIFEST, "Checkpoint too large.")
+    require(len(data) <= limit, too_large)
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
     with os.fdopen(os.open(file, flags, 0o600), "wb") as stream:
         stream.write(data)
-    print(f"Captured {len(args.path)} path(s). Tests and notes are unverified claims.")
-    return 0
 
 
 def unique(pairs):
@@ -206,6 +211,19 @@ def read_record(file, names):
     return record
 
 
+def create_receipt(args, file):
+    summary = public_text(args.summary)
+    output = local_json(args.output)
+    saved = read_record(file, args.path)["observed"]
+    if saved != observe(args.path):
+        print("Checkpoint is stale. No receipt written.", file=sys.stderr)
+        return 1
+    record = {"format": 1, "snapshot": snapshot_id(saved), "summary": summary}
+    write_json(output, record, MAX_RECEIPT, "Test receipt too large.")
+    print("Created a test receipt. The summary is an unverified claim.")
+    return 0
+
+
 def json_report(status, **fields):
     print(json.dumps({"format": 1, "status": status, **fields}, sort_keys=True))
 
@@ -215,7 +233,7 @@ def check(args, file):
     old, notes = record["observed"], record["claimed"]
     receipt = None
     if args.test_receipt is not None:
-        receipt = read_json(local_json(args.test_receipt), 4096)
+        receipt = read_json(local_json(args.test_receipt), MAX_RECEIPT)
         fields(receipt, "format", "snapshot", "summary")
         require(type(receipt["format"]) is int and receipt["format"] == 1)
         public_text(receipt["summary"])
@@ -290,7 +308,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--version", action="version", version=VERSION)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("capture", "check"):
+    for command in ("capture", "check", "receipt"):
         sub = commands.add_parser(command, allow_abbrev=False)
         sub.add_argument("manifest", type=Path, help="local JSON file outside the repository")
         sub.add_argument("--path", action="append", required=True, help="public file, repeat for each")
@@ -298,6 +316,9 @@ def main():
             sub.add_argument("--decision", required=True, help="short public decision")
             sub.add_argument("--next", required=True, help="proposed next action")
             sub.add_argument("--tests", help="optional public test result summary")
+        elif command == "receipt":
+            sub.add_argument("--output", type=Path, required=True, help="new JSON file outside the repository")
+            sub.add_argument("--summary", required=True, help="short public test claim")
         else:
             sub.add_argument("--json", action="store_true", help="print a JSON check report")
             sub.add_argument("--test-receipt", type=Path, help="optional local JSON test receipt")
@@ -306,11 +327,14 @@ def main():
         validate_paths(args.path)
         require_worktree_root()
         file = local_json(args.manifest)
+        if args.command == "receipt":
+            return create_receipt(args, file)
         return (capture if args.command == "capture" else check)(args, file)
     except Invalid as exc:
         print(exc, file=sys.stderr)
     except FileExistsError:
-        print("Checkpoint already exists. Choose a new filename.", file=sys.stderr)
+        kind = "Test receipt" if args.command == "receipt" else "Checkpoint"
+        print(f"{kind} already exists. Choose a new filename.", file=sys.stderr)
     except (OSError, ValueError, TypeError, RecursionError, RuntimeError, subprocess.TimeoutExpired):
         print("Could not verify local files, Git or manifest. Check inputs.", file=sys.stderr)
     if args.command == "check" and args.json:

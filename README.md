@@ -146,38 +146,28 @@ After the CLI parses the command, a failed check writes a JSON object with
 `status: invalid` to stdout and a diagnostic to stderr. Usage errors and
 help follow normal CLI behavior.
 
-## Check a separate test receipt
+## Create and check a separate test receipt
 
-From the project root, capture a new checkpoint before running your tests.
-Once you have reviewed the result, create a separate JSON file beside the
-manifest. Both files must be outside the checkout. The example below uses
-`../resume.json` from the quick start; if you deliberately edited the README
-as suggested there, restore it and review the matching snapshot before
-using that checkpoint. Use exactly three fields: `format` (integer 1),
-`snapshot` (the SHA-256 hex digest of the manifest's `observed` object
-encoded as UTF-8 JSON with
-`sort_keys=True, separators=(",", ":")` and default ASCII escaping), and
-`summary` (a short, public test claim). For example, a caller can create
-the receipt with Python:
-
-```python
-import hashlib
-import json
-from pathlib import Path
-
-observed = json.loads(Path("../resume.json").read_text(encoding="utf-8"))["observed"]
-canonical = json.dumps(observed, sort_keys=True, separators=(",", ":"))
-receipt = {"format": 1, "snapshot": hashlib.sha256(canonical.encode()).hexdigest(),
-           "summary": "README review passed"}
-with Path("../receipt.json").open("x", encoding="utf-8") as file:
-    json.dump(receipt, file)
-```
+Capture a new checkpoint before running tests. After reviewing the result,
+use the same selected paths to create a receipt. Run this example from the
+project root with the matching `../resume.json` from the quick start.
 
 ```sh
+python3 -I checkpoint.py receipt ../resume.json --path README.md --output ../receipt.json --summary "README review passed"
 python3 -I checkpoint.py check ../resume.json --path README.md --test-receipt ../receipt.json --json
 ```
 
-The receipt is limited to 4 KiB. Keep notes, commands, logs and credentials
+Use a short, public summary of the work you actually did. Both JSON files
+must be outside the checkout. `receipt` exits 1 if selected state has
+drifted and exits 2 if an input is invalid or the output already exists.
+It writes no receipt in those cases. It records the saved snapshot and your
+claim. It cannot establish what state existed while tests were running.
+
+The receipt is limited to 4 KiB. External callers can still supply format 1
+JSON with exactly three fields. Use the integer `1` for `format`, a short
+claim for `summary`, and the SHA-256 hex digest of the checkpoint's
+`observed` object for `snapshot`. Serialize that object as UTF-8 JSON
+with sorted keys, compact separators and default ASCII escaping. Keep notes, commands, logs and credentials
 out of it. A receipt for a different checkpoint produces `invalid` (exit 2).
 A matching receipt adds `test_receipt.checkpoint_binding: match`, even
 when the current checkout is stale (exit 1). To judge current state, read

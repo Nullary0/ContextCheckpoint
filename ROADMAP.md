@@ -2,6 +2,10 @@
 
 ## Done
 
+- [x] **0.7.0 — Create receipts from the CLI.** The `receipt` command
+  repeats the reviewed path scope and writes a separate format 1 claim
+  only when the saved and current selected state match.
+
 - [x] **0.6.0 — Explain working-file changes.** The text report separates
   content changes from executable-bit changes when both fingerprints exist.
   [Issue #1](https://github.com/Nullary0/ContextCheckpoint/issues/1)

@@ -304,3 +304,31 @@ class CheckpointTests(unittest.TestCase):
         self.file.write_bytes(b"print(2)\n")
         self.assertIn("main.py (worktree changed): content and executable bit\n",
                       self.cli("check", code=1))
+
+    def test_create_receipt_uses_exact_snapshot_and_preserves_output(self):
+        self.capture()
+        output = self.root / "receipt.json"
+        summary = "Vérification passée"
+        self.cli("receipt", "--output", str(output), "--summary", summary)
+        self.assertEqual(json.loads(output.read_bytes())["summary"], summary)
+        report = json.loads(self.cli("check", "--json", "--test-receipt", str(output)))
+        self.assertEqual(report["status"], "match")
+        self.assertEqual(report["test_receipt"], {"checkpoint_binding": "match",
+                                                  "verification": "unverified",
+                                                  "authoritative": False})
+        before = output.read_bytes()
+        self.cli("receipt", "--output", str(output), "--summary", "Another result", code=2)
+        self.assertEqual(output.read_bytes(), before)
+        self.cli("receipt", "--output", str(self.repo / "inside.json"), "--summary", summary, code=2)
+        self.assertFalse((self.repo / "inside.json").exists())
+
+    def test_create_receipt_rejects_invalid_summary_scope_and_checkpoint(self):
+        self.capture()
+        output = self.root / "receipt.json"
+        for summary in ("", "word " * 61, "two\nlines"):
+            self.cli("receipt", "--output", str(output), "--summary", summary, code=2)
+        args = ("--output", str(output), "--summary", "Synthetic suite passed")
+        self.cli("receipt", *args, paths=["other.py"], code=2)
+        self.manifest.write_bytes(b"\xff")
+        self.cli("receipt", *args, code=2)
+        self.assertFalse(output.exists())
