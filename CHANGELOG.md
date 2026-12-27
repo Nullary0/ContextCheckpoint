@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (development)
+
+* Verify a checkpoint from a separate checkout of the same Git bundle.
+  The CI fixture checks matching files, index-only changes, worktree
+  changes, missing files and a detached HEAD.
+* Require the Git worktree root before opening the manifest. Existing
+  format 1 checkpoints still work.
+
 ## 0.1.0 (development)
 
 * Capture a local format 1 checkpoint with selected Git and worktree

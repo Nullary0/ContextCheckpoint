@@ -65,6 +65,12 @@ were undone. A different branch or commit always counts as a change. The
 tool stores no remote address or repository identifier, so two clones can
 match. Line endings and executable bits can differ between machines.
 
+For a cross-machine handoff, check out the same commit and branch on both
+machines. Transfer the manifest separately. Recreate any selected staged
+or uncommitted changes through your normal workflow. The manifest contains
+fingerprints, so it cannot carry those changes. Use consistent Git line
+ending settings or project attributes if the working bytes should match.
+
 ## Choose files carefully
 
 Select 1 to 64 public, non-sensitive files by exact case, relative to the

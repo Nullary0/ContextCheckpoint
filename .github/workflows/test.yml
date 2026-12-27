@@ -8,7 +8,28 @@ permissions:
   contents: read
 
 jobs:
+  export-checkpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - run: python -I tests/portable.py export
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: synthetic-checkpoint
+          path: |
+            portability/demo.bundle
+            portability/resume.json
+          if-no-files-found: error
+          retention-days: 1
+
   cli:
+    needs: export-checkpoint
     strategy:
       fail-fast: false
       matrix:
@@ -32,3 +53,8 @@ jobs:
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           if result.testsRun <= len(result.skipped) or not result.wasSuccessful():
               raise SystemExit(1)
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: synthetic-checkpoint
+          path: portability
+      - run: python -I tests/portable.py verify

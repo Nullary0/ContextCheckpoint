@@ -11,7 +11,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MAX_MANIFEST = 64 * 1024
 EXTENSIONS = {
     ".c", ".cpp", ".cs", ".css", ".go", ".h", ".html", ".java", ".js", ".jsx",
@@ -73,10 +73,13 @@ def git(*args, allowed=(0,)):
     return result.stdout.rstrip(b"\n").decode("utf-8")
 
 
-def identity():
+def require_worktree_root():
     require(git("rev-parse", "--show-prefix") == ""
             and git("rev-parse", "--is-inside-work-tree") == "true",
             "Run at the root of your Git worktree.")
+
+
+def identity():
     head = git("rev-parse", "--verify", "HEAD^{commit}")
     branch = git("symbolic-ref", "-q", "HEAD", allowed=(0, 1)).removeprefix("refs/heads/")
     return head, public_text(branch) if branch else None
@@ -243,6 +246,7 @@ def main():
     args = parser.parse_args()
     try:
         validate_paths(args.path)
+        require_worktree_root()
         file = args.manifest
         require(not str(file).startswith(("//", "\\\\")) and file.suffix == ".json"
                 and not file.parent.resolve(strict=True).is_relative_to(Path.cwd().resolve(strict=True)),

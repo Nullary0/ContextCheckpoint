@@ -2,9 +2,9 @@
 
 ## Next review
 
-Try a handoff between two disposable clones on different operating systems.
-Check how line endings, executable bits and renamed files affect the report.
-Use those examples to improve the messages before expanding path support.
+Try handoffs in small projects that use different line endings, executable
+files or renamed paths. Use those examples to improve the report where
+the cause of a mismatch is hard to see.
 
 ## Later
 
