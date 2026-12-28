@@ -114,6 +114,29 @@ class CheckpointTests(unittest.TestCase):
         self.file.write_text("new")
         self.assertIn("worktree added", self.cli("check", code=1))
 
+    def test_nested_file_disappears_when_parent_becomes_regular_file(self):
+        parent = self.repo / "src"
+        parent.mkdir()
+        selected = parent / "parser.py"
+        selected.write_bytes(b"print(1)\n")
+        self.git("add", "src/parser.py")
+        self.git("commit", "-m", "Add nested fixture")
+        paths = ["src/parser.py"]
+        self.capture(paths=paths)
+        selected.unlink()
+        parent.rmdir()
+        parent.write_bytes(b"replacement\n")
+
+        report = json.loads(self.cli("check", "--json", paths=paths, code=1))
+        removed = {"path": "src/parser.py", "field": "worktree", "change": "removed"}
+        self.assertEqual(report["observed"]["changes"], [removed])
+        self.git("add", "-A", "--", "src")
+        report = json.loads(self.cli("check", "--json", paths=paths, code=1))
+        self.assertEqual(report["observed"]["changes"], [
+            {"path": "src/parser.py", "field": "index", "change": "removed"},
+            removed,
+        ])
+
     def test_branch_detach_and_empty_commit(self):
         self.capture()
         self.git("checkout", "-qb", "side")

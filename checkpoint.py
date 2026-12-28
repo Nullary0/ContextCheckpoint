@@ -96,16 +96,22 @@ def regular(path):
 
 def fingerprint(name):
     path = Path(name)
+    missing = False
     for folder in reversed(path.parents):
         if folder == Path("."):
             continue
         try:
             info = folder.lstat()
         except FileNotFoundError:
+            missing = True
             break
-        require(stat.S_ISDIR(info.st_mode)
-                and not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-                and not (folder / ".git").exists(), "Unsafe directory or nested repository.")
+        require(not getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT,
+                "Unsafe directory or nested repository.")
+        if stat.S_ISREG(info.st_mode):
+            missing = True
+            break
+        require(stat.S_ISDIR(info.st_mode) and not (folder / ".git").exists(),
+                "Unsafe directory or nested repository.")
 
     entry = git("ls-files", "--stage", "-z", "--", name)
     index = None
@@ -113,6 +119,8 @@ def fingerprint(name):
         index, _, actual = entry.partition("\t")
         require(actual == name + "\0" and re.fullmatch(r"100(?:644|755) " + OID + " 0", index),
                 "Use the exact case of one regular, conflict-free file.")
+    if missing:
+        return {"index": index, "worktree": None}
     try:
         info = regular(path)
     except FileNotFoundError:
