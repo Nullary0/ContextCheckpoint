@@ -138,7 +138,8 @@ For a comparison, `observed.selected_paths` lists the scope and
 `field` and `change`. File entries also have a `path` and report `added`,
 `removed` or `changed`. A rename appears as removal of the original
 selected path. The new name is outside the comparison unless it was also
-selected. The report omits file contents, fingerprints,
+selected. Replacing a parent directory with a regular file also appears
+as worktree removal of its selected child paths. The report omits file contents, fingerprints,
 branch values and notes. `claimed.test_snapshot` is `match`, `stale` or
 `absent`. A matching test claim remains unverified and grants no authority.
 
