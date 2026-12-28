@@ -211,12 +211,52 @@ def read_record(file, names):
     return record
 
 
+def snapshot_changes(old, now):
+    changes = []
+    for key in ("head", "branch"):
+        if old[key] != now[key]:
+            changes.append({"field": key, "change": "changed"})
+    for name in sorted(old["paths"]):
+        before = old["paths"][name]
+        after = now["paths"][name]
+        for key in ("index", "worktree"):
+            if before[key] != after[key]:
+                change = "added" if not before[key] else "removed" if not after[key] else "changed"
+                changes.append({"path": name, "field": key, "change": change})
+    return changes
+
+
+def print_changes(changes, old, now, *, stream, show_refs=False):
+    for item in changes:
+        key, change = item["field"], item["change"]
+        if "path" in item:
+            name = item["path"]
+            detail = ""
+            if key == "worktree" and change == "changed":
+                before = old["paths"][name][key]
+                after = now["paths"][name][key]
+                if before[0] == after[0]:
+                    detail = ": content"
+                elif before[1:] == after[1:]:
+                    detail = ": executable bit"
+                else:
+                    detail = ": content and executable bit"
+            print(f"  {name} ({key} {change}){detail}", file=stream)
+        elif show_refs:
+            print(f"  {key} {ascii(old[key])} -> {ascii(now[key])}", file=stream)
+        else:
+            print(f"  {key} changed", file=stream)
+
+
 def create_receipt(args, file):
     summary = public_text(args.summary)
     output = local_json(args.output)
     saved = read_record(file, args.path)["observed"]
-    if saved != observe(args.path):
+    now = observe(args.path)
+    changes = snapshot_changes(saved, now)
+    if changes:
         print("Checkpoint is stale. No receipt written.", file=sys.stderr)
+        print_changes(changes, saved, now, stream=sys.stderr)
         return 1
     record = {"format": 1, "snapshot": snapshot_id(saved), "summary": summary}
     write_json(output, record, MAX_RECEIPT, "Test receipt too large.")
@@ -240,17 +280,7 @@ def check(args, file):
         require(receipt["snapshot"] == snapshot_id(old),
                 "Test receipt does not match the recorded snapshot.")
     now = observe(args.path)
-    changes = []
-    for key in ("head", "branch"):
-        if old[key] != now[key]:
-            changes.append({"field": key, "change": "changed"})
-    for name in sorted(old["paths"]):
-        before = old["paths"][name]
-        after = now["paths"][name]
-        for key in ("index", "worktree"):
-            if before[key] != after[key]:
-                change = "added" if not before[key] else "removed" if not after[key] else "changed"
-                changes.append({"path": name, "field": key, "change": change})
+    changes = snapshot_changes(old, now)
 
     if args.json:
         json_report(
@@ -269,23 +299,7 @@ def check(args, file):
     print("STALE" if changes else "MATCH", "against checkpoint", record["utc"])
     print("Observed HEAD", now["head"], "branch", ascii(now["branch"]) if now["branch"] else "(detached)")
     print("Observed paths", ", ".join(sorted(args.path)))
-    for item in changes:
-        key, change = item["field"], item["change"]
-        if "path" in item:
-            name = item["path"]
-            detail = ""
-            if key == "worktree" and change == "changed":
-                before = old["paths"][name][key]
-                after = now["paths"][name][key]
-                if before[0] == after[0]:
-                    detail = ": content"
-                elif before[1:] == after[1:]:
-                    detail = ": executable bit"
-                else:
-                    detail = ": content and executable bit"
-            print(f"  {name} ({key} {change}){detail}")
-        else:
-            print(f"  {key} {ascii(old[key])} -> {ascii(now[key])}")
+    print_changes(changes, old, now, stream=sys.stdout, show_refs=True)
     print("Claimed decision", ascii(notes["decision"]))
     print("Claimed next action", ascii(notes["next"]))
     if notes["tests"]:

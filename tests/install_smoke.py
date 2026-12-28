@@ -54,6 +54,11 @@ def smoke(wheel, scratch):
     report = json.loads(run(repo, [command, "check", "--json", manifest, "--path", "main.py"], expected=1))
     if report["observed"]["changes"] != [{"field": "worktree", "path": "main.py", "change": "changed"}]:
         raise RuntimeError("Installed CLI did not report the expected drift.")
+    stale = scratch / "stale.json"
+    run(repo, [command, "receipt", manifest, "--path", "main.py", "--output", stale,
+               "--summary", "Smoke test claim"], expected=1)
+    if stale.exists():
+        raise RuntimeError("Installed CLI created a receipt for a stale checkpoint.")
     run(scratch, [python, "-I", "-m", "pip", "uninstall", "-y", "contextcheckpoint"])
     if command.exists():
         raise RuntimeError("Installed entry point remains after uninstall.")

@@ -159,8 +159,8 @@ python3 -I checkpoint.py check ../resume.json --path README.md --test-receipt ..
 
 Use a short, public summary of the work you actually did. Both JSON files
 must be outside the checkout. `receipt` exits 1 if selected state has
-drifted and exits 2 if an input is invalid or the output already exists.
-It writes no receipt in those cases. It records the saved snapshot and your
+drifted and lists which selected fields changed. It exits 2 if an input is
+invalid or the output already exists. It writes no receipt in those cases. It records the saved snapshot and your
 claim. It cannot establish what state existed while tests were running.
 
 The receipt is limited to 4 KiB. External callers can still supply format 1

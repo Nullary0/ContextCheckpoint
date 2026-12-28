@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* Show which selected fields changed when `receipt` refuses a stale
+  checkpoint, so the caller can review the drift in one command.
+
 ## 0.7.0 (development)
 
 * Create a separate format 1 receipt with the `receipt` command when the
