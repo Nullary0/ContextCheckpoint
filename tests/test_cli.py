@@ -332,3 +332,19 @@ class CheckpointTests(unittest.TestCase):
         self.manifest.write_bytes(b"\xff")
         self.cli("receipt", *args, code=2)
         self.assertFalse(output.exists())
+
+    def test_receipt_stale_diagnostic_lists_changes_without_claims(self):
+        self.capture("--tests", "Synthetic original claim")
+        output = self.root / "receipt.json"
+        self.git("switch", "--detach")
+        self.file.write_bytes(b"print(2)\n")
+        self.git("add", "main.py")
+        report = self.cli("receipt", "--output", str(output), "--summary", "Synthetic new claim",
+                          code=1)
+        self.assertIn("Checkpoint is stale. No receipt written.", report)
+        self.assertIn("branch changed\n", report)
+        self.assertIn("main.py (index changed)\n", report)
+        self.assertIn("main.py (worktree changed): content\n", report)
+        for private in ("trunk", "print(2)", "Synthetic original claim", "Synthetic new claim"):
+            self.assertNotIn(private, report)
+        self.assertFalse(output.exists())
